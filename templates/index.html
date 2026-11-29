@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stanza — Poetic AI Companion</title>
+
+    <!-- Google Fonts: Cormorant Garamond, Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* ==========================================================================
+           Design Tokens & Dark Academia Celestial Palette
+           ========================================================================== */
+        :root {
+            --bg-obsidian: #06050a;
+            --bg-plum: #0f0b18;
+            --chamber-bg: rgba(14, 11, 22, 0.78);
+            --card-surface: rgba(255, 255, 255, 0.028);
+            --card-elevated: rgba(9, 7, 15, 0.62);
+
+            --border-hairline: rgba(255, 255, 255, 0.08);
+            --border-gold: rgba(212, 175, 55, 0.28);
+            --border-gold-strong: rgba(212, 175, 55, 0.55);
+
+            --user-parchment: linear-gradient(145deg, rgba(64, 28, 48, 0.52) 0%, rgba(33, 18, 44, 0.65) 100%);
+
+            --text-primary: #f6f2e9;
+            --text-secondary: #aba4b8;
+            --text-muted: #6d667d;
+
+            --gold-primary: #d4af37;
+            --gold-light: #f0d78c;
+            --gold-deep: #9c7a1c;
+            --gold-glow: rgba(212, 175, 55, 0.18);
+
+            --status-online: #34d399;
+            --status-local: #d4af37;
+
+            --font-serif: 'Cormorant Garamond', Georgia, serif;
+            --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+
+            --radius-xl: 26px;
+            --radius-lg: 18px;
+            --radius-md: 12px;
+        }
+
+        /* ==========================================================================
+           Reset & Base Layout
+           ========================================================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            background-color: var(--bg-obsidian);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            position: relative;
+        }
+
+        /* Subtle Paper Grain Overlay */
+        .grain-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 50;
+            opacity: 0.032;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Ambient Celestial Orbs */
+        .ambient-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(135px);
+            opacity: 0.34;
+            animation: drift 22s ease-in-out infinite alternate;
+        }
+
+        .orb-crimson {
+            width: 580px;
+            height: 580px;
+            background: radial-gradient(circle, #5e1d3e 0%, transparent 70%);
+            top: -160px;
+            left: 18%;
+        }
+
+        .orb-indigo {
+            width: 520px;
+            height: 520px;
+            background: radial-gradient(circle, #241342 0%, transparent 70%);
+            bottom: -140px;
+            right: 12%;
+            animation-delay: -9s;
+        }
+
+        .orb-gold {
+            width: 340px;
+            height: 340px;
+            background: radial-gradient(circle, rgba(212, 175, 55, 0.22) 0%, transparent 70%);
+            top: 42%;
+            left: -90px;
+            animation-duration: 28s;
+        }
+
+        @keyframes drift {
+            0% { transform: translate3d(0, 0, 0) scale(1); }
+            100% { transform: translate3d(35px, -28px, 0) scale(1.08); }
+        }
+
+        /* ==========================================================================
+           Main Literary Chamber
+           ========================================================================== */
+        .chat-chamber {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 880px;
+            height: 94vh;
+            max-height: 940px;
+            background: var(--chamber-bg);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-xl);
+            box-shadow:
+                0 34px 80px -16px rgba(0, 0, 0, 0.85),
+                0 0 0 1px rgba(212, 175, 55, 0.06),
+                inset 0 1px 0 rgba(255, 255, 255, 0.09);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ==========================================================================
+           Header Bar
+           ========================================================================== */
+        .chamber-header {
+            padding: 18px 26px;
+            border-bottom: 1px solid var(--border-hairline);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(0, 0, 0, 0.18) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .brand-identity {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .celestial-medallion {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(212, 175, 55, 0.24), rgba(74, 28, 53, 0.45));
+            border: 1px solid var(--border-gold-strong);
+            box-shadow: 0 0 22px rgba(212, 175, 55, 0.16);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .celestial-medallion svg {
+            width: 22px;
+            height: 22px;
+            color: var(--gold-light);
+        }
+
+        .pulse-dot {
+            position: absolute;
+            bottom: 1px;
+            right: 1px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--status-online);
+            border: 2px solid #0d0a14;
+            box-shadow: 0 0 8px var(--status-online);
+        }
+
+        .brand-text h1 {
+            font-family: var(--font-serif);
+            font-size: 1.65rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            color: #ffffff;
+            line-height: 1.05;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .brand-text h1 span.edition-tag {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--gold-primary);
+            border: 1px solid var(--border-gold);
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-weight: 500;
+        }
+
+        .brand-text p {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            margin-top: 3px;
+            letter-spacing: 0.01em;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .engine-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid var(--border-hairline);
+            color: var(--text-secondary);
+            font-size: 0.74rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .engine-pill:hover {
+            border-color: var(--border-gold);
+            color: var(--text-primary);
+        }
+
+        .engine-indicator {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--status-online);
+        }
+
+        .engine-pill.offline-mode .engine-indicator {
+            background: var(--gold-primary);
+            box-shadow: 0 0 8px var(--gold-primary);
+        }
+
+        .btn-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid var(--border-hairline);
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-icon:hover {
+            border-color: var(--border-gold);
+            color: var(--gold-light);
+            background: rgba(212, 175, 55, 0.08);
+        }
+
+        /* ==========================================================================
+           Scrollable Folio / Messages Area
+           ========================================================================== */
+        .messages-folio {
+            flex: 1;
+            padding: 26px 28px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            scroll-behavior: smooth;
+        }
+
+        .messages-folio::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .messages-folio::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .messages-folio::-webkit-scrollbar-thumb {
+            background: rgba(212, 175, 55, 0.18);
+            border-radius: 3px;
+        }
+
+        .messages-folio::-webkit-scrollbar-thumb:hover {
+            background: rgba(212, 175, 55, 0.35);
+        }
+
+        .message-row {
+            display: flex;
+            flex-direction: column;
+            max-width: 86%;
+            animation: stanzaReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes stanzaReveal {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-row.user {
+            align-self: flex-end;
+            align-items: flex-end;
+        }
+
+        .message-row.ai {
+            align-self: flex-start;
+            align-items: flex-start;
+            width: 100%;
+            max-width: 88%;
+        }
+
+        /* User Parchment Verse Bubble */
+        .user-verse-card {
+            background: var(--user-parchment);
+            border: 1px solid var(--border-gold);
+            border-left: 3px solid var(--gold-primary);
+            border-radius: var(--radius-lg);
+            border-bottom-right-radius: 4px;
+            padding: 18px 22px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+            position: relative;
+        }
+
+        .user-verse-text {
+            font-family: var(--font-serif);
+            font-size: 1.24rem;
+            line-height: 1.65;
+            color: #fbf8f1;
+            white-space: pre-wrap;
+            letter-spacing: 0.01em;
+        }
+
+        .verse-meta {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(212, 175, 55, 0.14);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            color: rgba(240, 215, 140, 0.72);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        /* AI Editorial Response Bubble */
+        .ai-response-bubble {
+            width: 100%;
+            background: var(--card-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-lg);
+            border-bottom-left-radius: 4px;
+            padding: 20px 24px;
+            color: var(--text-primary);
+            font-size: 0.96rem;
+            line-height: 1.65;
+        }
+
+        .welcome-lead {
+            font-family: var(--font-serif);
+            font-size: 1.32rem;
+            color: #ffffff;
+            margin-bottom: 6px;
+        }
+
+        .welcome-sub {
+            color: var(--text-secondary);
+            font-size: 0.92rem;
+            line-height: 1.6;
+        }
+
+        .shortcut-hint {
+            margin-top: 12px;
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.76rem;
+            color: var(--text-muted);
+        }
+
+        kbd {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--gold-light);
+        }
+
+        /* ==========================================================================
+           Embedded Thematic Analysis Card
+           ========================================================================== */
+        .analysis-folio {
+            margin-top: 16px;
+            background: var(--card-elevated);
+            border: 1px solid var(--border-gold);
+            border-radius: var(--radius-md);
+            padding: 22px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .analysis-folio::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--gold-primary), transparent);
+            opacity: 0.75;
+        }
+
+        .dominant-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+        }
+
+        .eyebrow-label {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .dominant-title-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .theme-headline {
+            font-family: var(--font-serif);
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--gold-light);
+            text-transform: capitalize;
+            line-height: 1;
+            letter-spacing: 0.01em;
+        }
+
+        .source-badge {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(212, 175, 55, 0.1);
+            border: 1px solid rgba(212, 175, 55, 0.25);
+            color: var(--gold-primary);
+            letter-spacing: 0.05em;
+        }
+
+        .theme-emblem {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: rgba(212, 175, 55, 0.08);
+            border: 1px solid rgba(212, 175, 55, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.55rem;
+            flex-shrink: 0;
+        }
+
+        /* Craft / Tone Pills */
+        .craft-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin-top: 14px;
+        }
+
+        .craft-pill {
+            font-size: 0.73rem;
+            color: var(--text-secondary);
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+
+        /* Theme Resonance Bars */
+        .breakdown-section {
+            margin-top: 18px;
+        }
+
+        .scores-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .score-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .score-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.82rem;
+        }
+
+        .score-name {
+            color: var(--text-primary);
+            font-weight: 500;
+            text-transform: capitalize;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .score-val {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            color: var(--gold-light);
+        }
+
+        .progress-track {
+            height: 7px;
+            background: rgba(255, 255, 255, 0.055);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--gold-deep) 0%, var(--gold-primary) 65%, var(--gold-light) 100%);
+            box-shadow: 0 0 12px rgba(212, 175, 55, 0.35);
+            transition: width 0.95s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Editorial Critique Blockquote */
+        .editorial-box {
+            margin-top: 18px;
+            padding: 14px 16px;
+            background: rgba(212, 175, 55, 0.04);
+            border-left: 2px solid var(--gold-primary);
+            border-radius: 0 var(--radius-md) var(--radius-md) 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .editorial-quote {
+            font-family: var(--font-serif);
+            font-style: italic;
+            font-size: 1.15rem;
+            line-height: 1.55;
+            color: #ebe4d5;
+        }
+
+        .editorial-footer {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .btn-copy-reading {
+            background: transparent;
+            border: 1px solid rgba(212, 175, 55, 0.25);
+            color: var(--gold-light);
+            font-family: var(--font-sans);
+            font-size: 0.72rem;
+            font-weight: 500;
+            padding: 4px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-copy-reading:hover {
+            background: rgba(212, 175, 55, 0.14);
+            border-color: var(--gold-primary);
+        }
+
+        /* ==========================================================================
+           Preset Stanza Chips
+           ========================================================================== */
+        .presets-bar {
+            padding: 11px 26px;
+            border-top: 1px solid var(--border-hairline);
+            background: rgba(0, 0, 0, 0.16);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow-x: auto;
+            flex-shrink: 0;
+        }
+
+        .presets-bar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .presets-label {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            white-space: nowrap;
+            margin-right: 4px;
+        }
+
+        .preset-chip {
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid var(--border-hairline);
+            color: var(--text-secondary);
+            padding: 6px 13px;
+            border-radius: 999px;
+            font-family: var(--font-sans);
+            font-size: 0.79rem;
+            font-weight: 500;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.22s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .preset-chip:hover {
+            background: rgba(212, 175, 55, 0.12);
+            border-color: var(--gold-primary);
+            color: var(--gold-light);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(212, 175, 55, 0.14);
+        }
+
+        /* ==========================================================================
+           Auto-Expanding Verse Composer
+           ========================================================================== */
+        .composer-dock {
+            padding: 14px 26px 20px;
+            background: rgba(6, 5, 10, 0.45);
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+            flex-shrink: 0;
+        }
+
+        .composer-box {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            background: rgba(12, 10, 20, 0.88);
+            border: 1px solid var(--border-hairline);
+            border-radius: 20px;
+            padding: 8px 8px 8px 18px;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .composer-box:focus-within {
+            border-color: var(--gold-primary);
+            box-shadow: 0 0 24px var(--gold-glow);
+        }
+
+        textarea {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: var(--font-serif);
+            font-size: 1.2rem;
+            line-height: 1.5;
+            min-height: 40px;
+            max-height: 180px;
+            padding: 6px 0;
+            resize: none;
+            outline: none;
+        }
+
+        textarea::placeholder {
+            font-family: var(--font-sans);
+            font-size: 0.92rem;
+            font-style: italic;
+            color: var(--text-muted);
+        }
+
+        .btn-analyze {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold-primary) 50%, var(--gold-deep) 100%);
+            color: #0b0910;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 6px 20px rgba(212, 175, 55, 0.3);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+        }
+
+        .btn-analyze:hover:not(:disabled) {
+            transform: scale(1.06);
+            box-shadow: 0 8px 26px rgba(212, 175, 55, 0.45);
+        }
+
+        .btn-analyze:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
+        .btn-analyze:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
+
+        .composer-telemetry {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+            padding: 0 6px;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            color: var(--text-muted);
+        }
+
+        /* ==========================================================================
+           Dedicated Dominant Theme Bar (Below Input Line)
+           ========================================================================== */
+        .dominant-dock-bar {
+            margin-top: 12px;
+            padding: 12px 16px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(18, 14, 28, 0.9) 0%, rgba(11, 9, 18, 0.95) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-top: 1px solid rgba(212, 175, 55, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            position: relative;
+            overflow: hidden;
+            transition: border-color 0.35s ease, box-shadow 0.35s ease, transform 0.2s ease;
+        }
+
+        .dominant-dock-bar.is-active {
+            border-color: var(--border-gold);
+            box-shadow: 0 6px 24px rgba(212, 175, 55, 0.12), inset 0 1px 0 rgba(240, 215, 140, 0.12);
+            cursor: pointer;
+        }
+
+        .dominant-dock-bar.is-active:hover {
+            border-color: var(--border-gold-strong);
+            transform: translateY(-1px);
+        }
+
+        .dominant-dock-bar::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -120%;
+            width: 80%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(240, 215, 140, 0.16), transparent);
+            transform: skewX(-22deg);
+            pointer-events: none;
+        }
+
+        .dominant-dock-bar.shimmer::after {
+            animation: goldShimmer 0.95s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes goldShimmer {
+            0% { left: -120%; }
+            100% { left: 160%; }
+        }
+
+        .dominant-dock-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .dominant-dock-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: rgba(212, 175, 55, 0.08);
+            border: 1px solid rgba(212, 175, 55, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+            transition: all 0.3s ease;
+        }
+
+        .dominant-dock-bar:not(.is-active) .dominant-dock-icon {
+            background: rgba(255, 255, 255, 0.03);
+            border-color: rgba(255, 255, 255, 0.08);
+            color: var(--text-muted);
+        }
+
+        .dominant-dock-copy {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            gap: 2px;
+        }
+
+        .dominant-dock-kicker {
+            font-family: var(--font-mono);
+            font-size: 0.63rem;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            color: var(--gold-primary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dominant-dock-bar:not(.is-active) .dominant-dock-kicker {
+            color: var(--text-muted);
+        }
+
+        .dominant-dock-value {
+            font-family: var(--font-serif);
+            font-size: 1.32rem;
+            font-weight: 600;
+            color: var(--gold-light);
+            line-height: 1.15;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .dominant-dock-bar:not(.is-active) .dominant-dock-value {
+            font-family: var(--font-sans);
+            font-size: 0.84rem;
+            font-weight: 400;
+            font-style: italic;
+            color: var(--text-secondary);
+        }
+
+        .dominant-dock-note {
+            font-size: 0.76rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .dominant-dock-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .dominant-score-pill {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 500;
+            color: var(--gold-light);
+            background: rgba(212, 175, 55, 0.12);
+            border: 1px solid rgba(212, 175, 55, 0.32);
+            padding: 4px 10px;
+            border-radius: 999px;
+            letter-spacing: 0.04em;
+        }
+
+        .dominant-jump-hint {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        /* ==========================================================================
+           Typing Indicator
+           ========================================================================== */
+        .typing-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-secondary);
+            font-size: 0.86rem;
+            font-style: italic;
+        }
+
+        .dots {
+            display: inline-flex;
+            gap: 5px;
+        }
+
+        .dots span {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--gold-primary);
+            animation: pulseBounce 1.35s infinite ease-in-out;
+        }
+
+        .dots span:nth-child(1) { animation-delay: -0.32s; }
+        .dots span:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes pulseBounce {
+            0%, 80%, 100% { transform: scale(0.35); opacity: 0.3; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* ==========================================================================
+           Responsive Mobile Refinements
+           ========================================================================== */
+        @media (max-width: 640px) {
+            body {
+                padding: 0;
+            }
+
+            .chat-chamber {
+                height: 100vh;
+                max-height: none;
+                border-radius: 0;
+                border: none;
+            }
+
+            .chamber-header {
+                padding: 14px 16px;
+            }
+
+            .brand-text p,
+            .edition-tag,
+            .presets-label {
+                display: none;
+            }
+
+            .messages-folio {
+                padding: 18px 16px;
+                gap: 18px;
+            }
+
+            .message-row,
+            .message-row.ai {
+                max-width: 95%;
+            }
+
+            .presets-bar {
+                padding: 10px 16px;
+            }
+
+            .composer-dock {
+                padding: 10px 14px 16px;
+            }
+
+            .dominant-dock-bar {
+                padding: 10px 12px;
+                gap: 10px;
+            }
+
+            .dominant-dock-value {
+                font-size: 1.12rem;
+            }
+
+            .dominant-jump-hint {
+                display: none;
+            }
+
+            .theme-headline {
+                font-size: 1.65rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Subtle Film/Paper Grain & Ambient Celestial Orbs -->
+    <div class="grain-overlay" aria-hidden="true"></div>
+    <div class="ambient-canvas" aria-hidden="true">
+        <div class="orb orb-crimson"></div>
+        <div class="orb orb-indigo"></div>
+        <div class="orb orb-gold"></div>
+    </div>
+
+    <!-- Main Literary Chamber -->
+    <main class="chat-chamber">
+        <!-- Header -->
+        <header class="chamber-header">
+            <div class="brand-identity">
+                <div class="celestial-medallion" aria-hidden="true">
+                    <!-- Custom Quill & Star SVG -->
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"></path>
+                        <line x1="16" y1="8" x2="2" y2="22"></line>
+                        <line x1="17.5" y1="15" x2="9" y2="15"></line>
+                    </svg>
+                    <div class="pulse-dot"></div>
+                </div>
+                <div class="brand-text">
+                    <h1>Stanza <span class="edition-tag">Folio II</span></h1>
+                    <p>Poetic Theme &amp; Emotional Resonance Companion</p>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <button type="button" class="engine-pill" id="engineStatusPill" onclick="toggleEnginePreference()" title="Click to switch between Flask API (/predict) and Built-in Poetic Engine">
+                    <span class="engine-indicator"></span>
+                    <span id="engineStatusText">Auto · Flask + Muse</span>
+                </button>
+                <button type="button" class="btn-icon" onclick="resetConversation()" title="Clear Scroll &amp; Start Fresh" aria-label="Clear conversation">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                        <path d="M3 3v5h5"></path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Scrollable Messages Container -->
+        <section class="messages-folio" id="messagesContainer" aria-live="polite"></section>
+
+        <!-- Quick-Select Poetic Presets -->
+        <div class="presets-bar" role="toolbar" aria-label="Sample poetic stanzas">
+            <span class="presets-label">Anthology</span>
+            <button type="button" class="preset-chip" onclick="sendPreset('life')">🧠 Existential</button>
+            <button type="button" class="preset-chip" onclick="sendPreset('love')">💖 Romance</button>
+            <button type="button" class="preset-chip" onclick="sendPreset('nature')">🍃 Wilderness</button>
+            <button type="button" class="preset-chip" onclick="sendPreset('war')">⚔️ Conflict</button>
+            <button type="button" class="preset-chip" onclick="sendPreset('sadness')">🌧️ Melancholy</button>
+            <button type="button" class="preset-chip" onclick="sendPreset('friendship')">🤝 Comradeship</button>
+        </div>
+
+        <!-- Auto-Expanding Composer -->
+        <footer class="composer-dock">
+            <div class="composer-box">
+                <textarea
+                    id="poemInput"
+                    placeholder="Inscribe your poem or stanzas here..."
+                    rows="1"
+                    aria-label="Poem input"
+                    oninput="handleComposerInput()"
+                    onkeydown="handleKeyDown(event)"
+                ></textarea>
+                <button type="button" class="btn-analyze" id="sendBtn" onclick="sendMessage()" title="Analyze Stanza" aria-label="Analyze Stanza">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="composer-telemetry">
+                <span id="telemetryCount">0 lines · 0 words</span>
+                <span>Enter to analyze · Shift+Enter for line break</span>
+            </div>
+
+            <!-- Dedicated Dominant Theme Readout Bar Directly Below Input Line -->
+            <div
+                class="dominant-dock-bar"
+                id="dominantDockBar"
+                role="status"
+                aria-live="polite"
+                onclick="scrollToLatestAnalysis()"
+                title="Click to jump to the latest thematic analysis"
+            >
+                <div class="dominant-dock-left">
+                    <div class="dominant-dock-icon" id="dominantDockIcon" aria-hidden="true">✦</div>
+                    <div class="dominant-dock-copy">
+                        <div class="dominant-dock-kicker">Dominant Theme</div>
+                        <div class="dominant-dock-value" id="dominantDockTitle">Awaiting verse — dominant theme will appear here upon analysis</div>
+                        <div class="dominant-dock-note" id="dominantDockNote" style="display: none;"></div>
+                    </div>
+                </div>
+                <div class="dominant-dock-right" id="dominantDockRight" style="display: none;">
+                    <span class="dominant-score-pill" id="dominantDockScore">0.0%</span>
+                    <span class="dominant-jump-hint">↑ View</span>
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <script>
+        /* ==========================================================================
+           Curated Anthology Presets & Theme Metadata
+           ========================================================================== */
+        const samples = {
+            life: "Resembles Life what once was held of Light,\nWhen shadows stretch across the endless plain,\nWe count the moments passing in the night,\nAnd question what remains inside the pain.",
+            love: "Your quiet voice is like a gentle fire,\nThat illuminates the corners of my mind,\nIn every soft embrace and warm desire,\nIt is your light alone I hope to find.",
+            nature: "The golden sun dips low behind the pines,\nWhere whispers of the forest soft and wild,\nEcho the secrets of the mossy vine,\nAnd cradle nature like a sleeping child.",
+            war: "The drums of thunder sound across the field,\nWhere iron shatters underneath the sky,\nWith heavy hearts that refuse to yield,\nThey stand beneath the ancient battle cry.",
+            sadness: "A silver rain falls softly on the glass,\nWhere faded letters gather quiet dust,\nI watch the hollow hours slowly pass,\nAnd mourn the fleeting warmth of broken trust.",
+            friendship: "Through winter gales and miles of rugged stone,\nYour steady lantern guided every stride,\nNo traveler walks this winding road alone\nWhen kindred spirits linger side by side."
+        };
+
+        const themeIcons = {
+            friendship: "🤝",
+            life: "🧠",
+            love: "💖",
+            nature: "🍃",
+            sadness: "🌧️",
+            war: "⚔️"
+        };
+
+        const themeCraftTags = {
+            life: ["Contemplative Diction", "Existential Cadence", "Chiaroscuro Imagery"],
+            love: ["Lyrical Intimacy", "Warm Metaphor", "Tender Meter"],
+            nature: ["Pastoral Imagery", "Organic Rhythm", "Sensory Ecology"],
+            war: ["Heroic Cadence", "Percussive Consonance", "Elegiac Tension"],
+            sadness: ["Elegiac Tone", "Nocturnal Motif", "Reflective Solitude"],
+            friendship: ["Steadfast Motif", "Warm Resonance", "Shared Journey"]
+        };
+
+        const themeDisplayTitles = {
+            life: "Existential / Life",
+            love: "Romance / Love",
+            nature: "Wilderness / Nature",
+            war: "Conflict / War",
+            sadness: "Melancholy / Sadness",
+            friendship: "Comradeship / Friendship"
+        };
+
+        // Engine mode: 'auto' (tries Flask /predict first, falls back smoothly), or 'local'
+        let engineMode = "auto";
+        let latestAnalysisElement = null;
+
+        /* ==========================================================================
+           Initialization & Welcome Folio
+           ========================================================================== */
+        window.addEventListener("DOMContentLoaded", () => {
+            renderWelcomeMessage();
+            resetDominantDockBar();
+        });
+
+        function renderWelcomeMessage() {
+            const container = document.getElementById("messagesContainer");
+            container.innerHTML = `
+                <div class="message-row ai">
+                    <div class="ai-response-bubble">
+                        <div class="welcome-lead">Greetings, poet. The ink is fresh and the chamber awaits.</div>
+                        <div class="welcome-sub">
+                            Inscribe a verse or select a stanza from the anthology below. I will trace its dominant thematic current, emotional spectrum, and literary craft.
+                        </div>
+                        <div class="shortcut-hint">
+                            <span>Press <kbd>Enter</kbd> to divine themes</span>
+                            <span>·</span>
+                            <span><kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function resetConversation() {
+            renderWelcomeMessage();
+            resetDominantDockBar();
+            latestAnalysisElement = null;
+            const textarea = document.getElementById("poemInput");
+            textarea.value = "";
+            handleComposerInput();
+            textarea.focus();
+        }
+
+        function resetDominantDockBar() {
+            const bar = document.getElementById("dominantDockBar");
+            const iconEl = document.getElementById("dominantDockIcon");
+            const titleEl = document.getElementById("dominantDockTitle");
+            const noteEl = document.getElementById("dominantDockNote");
+            const rightEl = document.getElementById("dominantDockRight");
+
+            bar.classList.remove("is-active", "shimmer");
+            iconEl.textContent = "✦";
+            titleEl.textContent = "Awaiting verse — dominant theme will appear here upon analysis";
+            noteEl.style.display = "none";
+            noteEl.textContent = "";
+            rightEl.style.display = "none";
+        }
+
+        function updateDominantDockBar(themeKey, topPct, editorialNote) {
+            const bar = document.getElementById("dominantDockBar");
+            const iconEl = document.getElementById("dominantDockIcon");
+            const titleEl = document.getElementById("dominantDockTitle");
+            const noteEl = document.getElementById("dominantDockNote");
+            const scoreEl = document.getElementById("dominantDockScore");
+            const rightEl = document.getElementById("dominantDockRight");
+
+            const normalizedKey = (themeKey || "life").toLowerCase();
+            const displayLabel = themeDisplayTitles[normalizedKey] ||
+                (normalizedKey.charAt(0).toUpperCase() + normalizedKey.slice(1));
+
+            iconEl.textContent = themeIcons[normalizedKey] || "📜";
+            titleEl.textContent = displayLabel;
+
+            if (editorialNote) {
+                noteEl.textContent = editorialNote;
+                noteEl.style.display = "block";
+            } else {
+                noteEl.style.display = "none";
+            }
+
+            if (topPct !== null && topPct !== undefined) {
+                scoreEl.textContent = `${topPct}% match`;
+                rightEl.style.display = "flex";
+            } else {
+                rightEl.style.display = "none";
+            }
+
+            bar.classList.add("is-active");
+            bar.classList.remove("shimmer");
+            void bar.offsetWidth; // Force reflow so shimmer replays on every analysis
+            bar.classList.add("shimmer");
+        }
+
+        function scrollToLatestAnalysis() {
+            if (!latestAnalysisElement) return;
+            latestAnalysisElement.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+
+        function toggleEnginePreference() {
+            const pill = document.getElementById("engineStatusPill");
+            const label = document.getElementById("engineStatusText");
+
+            if (engineMode === "auto") {
+                engineMode = "local";
+                pill.classList.add("offline-mode");
+                label.textContent = "Local Muse Engine";
+            } else {
+                engineMode = "auto";
+                pill.classList.remove("offline-mode");
+                label.textContent = "Auto · Flask + Muse";
+            }
+        }
+
+        /* ==========================================================================
+           Auto-Expanding Composer & Telemetry
+           ========================================================================== */
+        function handleComposerInput() {
+            const textarea = document.getElementById("poemInput");
+            textarea.style.height = "auto";
+            textarea.style.height = Math.min(textarea.scrollHeight, 180) + "px";
+
+            const text = textarea.value;
+            const trimmed = text.trim();
+            const lines = trimmed ? trimmed.split(/\r?\n/).filter(l => l.trim().length > 0).length : 0;
+            const words = trimmed ? trimmed.split(/\s+/).length : 0;
+
+            document.getElementById("telemetryCount").textContent =
+                `${lines} ${lines === 1 ? "line" : "lines"} · ${words} ${words === 1 ? "word" : "words"}`;
+        }
+
+        function handleKeyDown(e) {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function sendPreset(key) {
+            const textarea = document.getElementById("poemInput");
+            textarea.value = samples[key] || "";
+            handleComposerInput();
+            sendMessage();
+        }
+
+        /* ==========================================================================
+           Client-Side Poetic Theme Analyzer (Seamless Fallback when Flask is Offline)
+           ========================================================================== */
+        function analyzeLocally(poemText) {
+            const lower = poemText.toLowerCase();
+            const lexicons = {
+                love: ["love", "heart", "fire", "desire", "embrace", "kiss", "beloved", "tender", "warm", "sweet", "light", "eyes", "soul", "passion", "darling", "adore"],
+                life: ["life", "time", "moment", "question", "shadow", "soul", "meaning", "mortal", "truth", "existence", "years", "breathe", "memory", "destiny", "infinite"],
+                nature: ["sun", "pine", "forest", "wild", "moss", "vine", "earth", "sky", "river", "ocean", "breeze", "leaf", "trees", "mountain", "flower", "golden", "moon", "star"],
+                war: ["drum", "thunder", "iron", "shatter", "battle", "sword", "shield", "blood", "march", "army", "spear", "valor", "yield", "cannon", "banner", "conflict"],
+                sadness: ["rain", "faded", "dust", "hollow", "mourn", "tears", "grief", "sorrow", "alone", "lonely", "weeping", "broken", "cold", "winter", "loss", "ache", "pain"],
+                friendship: ["friend", "companion", "lantern", "side", "kindred", "spirit", "trust", "hand", "together", "brother", "sister", "bond", "loyal", "shelter", "guide"]
+            };
+
+            const editorialTemplates = {
+                love: "An intimate lyric suffused with luminous devotion, balancing warmth and longing across measured cadence.",
+                life: "A contemplative meditation on mortality and meaning, casting quiet inquiry against the passage of time.",
+                nature: "Rich pastoral imagery grounds these lines in the living world, echoing the quiet majesty of wilderness.",
+                war: "Percussive diction and heroic resolve evoke the gravity of struggle, honor, and unyielding endurance.",
+                sadness: "An elegiac undercurrent lingers through muted imagery, capturing the quiet weight of memory and solitude.",
+                friendship: "A resonant tribute to fellowship and steadfast loyalty, illuminating the shared path through adversity."
+            };
+
+            // Score each theme with lexical matches + subtle deterministic variance
+            const rawScores = {};
+            let total = 0;
+
+            Object.keys(lexicons).forEach((theme, idx) => {
+                let score = 0.14 + ((poemText.length + idx * 7) % 11) * 0.012;
+                lexicons[theme].forEach(word => {
+                    const regex = new RegExp(`\\b${word}\\w*\\b`, "gi");
+                    const matches = lower.match(regex);
+                    if (matches) score += matches.length * 0.28;
+                });
+                rawScores[theme] = score;
+                total += score;
+            });
+
+            const sorted = Object.entries(rawScores)
+                .map(([label, val]) => [label, val / total])
+                .sort((a, b) => b[1] - a[1]);
+
+            const top4 = sorted.slice(0, 4);
+            const dominant = top4[0][0];
+
+            return {
+                overall_theme: dominant,
+                top_labels: top4.map(item => item[0]),
+                top_scores: top4.map(item => item[1]),
+                message: editorialTemplates[dominant] || editorialTemplates.life,
+                _source: "Local Muse"
+            };
+        }
+
+        /* ==========================================================================
+           Send Verse & Render Thematic Reading
+           ========================================================================== */
+        async function sendMessage() {
+            const textarea = document.getElementById("poemInput");
+            const poemText = textarea.value.trim();
+            if (!poemText) return;
+
+            const container = document.getElementById("messagesContainer");
+            const sendBtn = document.getElementById("sendBtn");
+
+            // Compute verse metrics
+            const lines = poemText.split(/\r?\n/).filter(l => l.trim().length > 0).length;
+            const stanzas = poemText.split(/\r?\n\s*\r?\n/).filter(s => s.trim().length > 0).length;
+
+            // 1. Append User Parchment Card
+            const userRow = document.createElement("div");
+            userRow.className = "message-row user";
+            userRow.innerHTML = `
+                <div class="user-verse-card">
+                    <div class="user-verse-text">${escapeHtml(poemText)}</div>
+                    <div class="verse-meta">
+                        <span>${stanzas} ${stanzas === 1 ? "Stanza" : "Stanzas"}</span>
+                        <span>•</span>
+                        <span>${lines} ${lines === 1 ? "Line" : "Lines"}</span>
+                    </div>
+                </div>
+            `;
+            container.appendChild(userRow);
+
+            // Reset input & scroll
+            textarea.value = "";
+            handleComposerInput();
+            container.scrollTop = container.scrollHeight;
+
+            // 2. Append Celestial Typing Indicator
+            const typingRow = document.createElement("div");
+            typingRow.className = "message-row ai";
+            typingRow.id = "typingIndicator";
+            typingRow.innerHTML = `
+                <div class="ai-response-bubble">
+                    <div class="typing-wrap">
+                        <div class="dots"><span></span><span></span><span></span></div>
+                        <span>Listening to meter, imagery, and emotional resonance...</span>
+                    </div>
+                </div>
+            `;
+            container.appendChild(typingRow);
+            container.scrollTop = container.scrollHeight;
+
+            sendBtn.disabled = true;
+
+            try {
+                let data = null;
+
+                if (engineMode === "auto") {
+                    try {
+                        const controller = new AbortController();
+                        const timeoutId = setTimeout(() => controller.abort(), 3500);
+
+                        const response = await fetch("/predict", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ poem: poemText }),
+                            signal: controller.signal
+                        });
+                        clearTimeout(timeoutId);
+
+                        if (!response.ok) throw new Error("Backend status " + response.status);
+                        data = await response.json();
+                        data._source = "Flask Neural Engine";
+                    } catch (networkErr) {
+                        // Graceful fallback to Local Muse when Flask backend isn't running
+                        await new Promise(r => setTimeout(r, 480));
+                        data = analyzeLocally(poemText);
+                    }
+                } else {
+                    await new Promise(r => setTimeout(r, 450));
+                    data = analyzeLocally(poemText);
+                }
+
+                // Remove typing indicator
+                const indicator = document.getElementById("typingIndicator");
+                if (indicator) indicator.remove();
+
+                // 3. Render Thematic Analysis Card
+                const themeKey = (data.overall_theme || "life").toLowerCase();
+                const icon = themeIcons[themeKey] || "📜";
+                const tags = themeCraftTags[themeKey] || ["Lyrical Cadence", "Evocative Imagery", "Poetic Resonance"];
+
+                const targetWidths = [];
+                let scoresHtml = "";
+
+                if (data.top_labels && data.top_scores) {
+                    data.top_labels.forEach((label, idx) => {
+                        const rawScore = Number(data.top_scores[idx]) || 0;
+                        const pct = Math.min(100, Math.max(0, rawScore <= 1.0 ? rawScore * 100 : rawScore)).toFixed(1);
+                        const labelIcon = themeIcons[label.toLowerCase()] || "✦";
+                        targetWidths.push(pct);
+
+                        scoresHtml += `
+                            <div class="score-item">
+                                <div class="score-meta">
+                                    <span class="score-name"><span>${labelIcon}</span> ${escapeHtml(label)}</span>
+                                    <span class="score-val">${pct}%</span>
+                                </div>
+                                <div class="progress-track">
+                                    <div class="progress-fill" data-target="${pct}"></div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+
+                const tagsHtml = tags.map(t => `<span class="craft-pill">${escapeHtml(t)}</span>`).join("");
+                const quoteText = data.message || "A resonant verse carrying layered emotional depth.";
+                const dominantPct = targetWidths.length > 0 ? targetWidths[0] : null;
+
+                // Update dedicated Dominant Theme readout bar directly below the input line
+                updateDominantDockBar(themeKey, dominantPct, quoteText);
+
+                const aiRow = document.createElement("div");
+                aiRow.className = "message-row ai";
+                aiRow.innerHTML = `
+                    <div class="ai-response-bubble">
+                        <div>I have read your lines closely. Here is the thematic resonance unveiled within your verse:</div>
+                        <div class="analysis-folio">
+                            <div class="dominant-header">
+                                <div>
+                                    <div class="eyebrow-label">Dominant Theme</div>
+                                    <div class="dominant-title-row">
+                                        <span class="theme-headline">${escapeHtml(data.overall_theme)}</span>
+                                        <span class="source-badge">${escapeHtml(data._source || "Stanza Engine")}</span>
+                                    </div>
+                                </div>
+                                <div class="theme-emblem" aria-hidden="true">${icon}</div>
+                            </div>
+
+                            <div class="craft-tags">${tagsHtml}</div>
+
+                            <div class="breakdown-section">
+                                <div class="eyebrow-label">Thematic Spectrum</div>
+                                <div class="scores-stack">${scoresHtml}</div>
+                            </div>
+
+                            <div class="editorial-box">
+                                <blockquote class="editorial-quote">“${escapeHtml(quoteText)}”</blockquote>
+                                <div class="editorial-footer">
+                                    <button type="button" class="btn-copy-reading" onclick="copyReading(this, ${JSON.stringify(data.overall_theme)}, ${JSON.stringify(quoteText)})">
+                                        Copy Reading
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(aiRow);
+                latestAnalysisElement = aiRow;
+
+                // Animate progress bars smoothly after mount
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        aiRow.querySelectorAll(".progress-fill").forEach(bar => {
+                            bar.style.width = bar.getAttribute("data-target") + "%";
+                        });
+                    });
+                });
+
+            } catch (err) {
+                console.error(err);
+                const indicator = document.getElementById("typingIndicator");
+                if (indicator) indicator.remove();
+
+                const errorRow = document.createElement("div");
+                errorRow.className = "message-row ai";
+                errorRow.innerHTML = `
+                    <div class="ai-response-bubble" style="border-color: rgba(224, 82, 117, 0.4); color: #f3a6b8;">
+                        An unexpected disturbance interrupted the reading. Please try inscribing your stanza again.
+                    </div>
+                `;
+                container.appendChild(errorRow);
+            } finally {
+                sendBtn.disabled = false;
+                container.scrollTop = container.scrollHeight;
+            }
+        }
+
+        function copyReading(btn, theme, quote) {
+            const textToCopy = `Stanza AI Reading — Dominant Theme: ${theme.toUpperCase()}\n"${quote}"`;
+            const tempInput = document.createElement("textarea");
+            tempInput.value = textToCopy;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand("copy");
+                const original = btn.textContent;
+                btn.textContent = "✓ Copied";
+                setTimeout(() => { btn.textContent = original; }, 1800);
+            } catch (e) {
+                console.warn("Copy failed", e);
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>

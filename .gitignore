@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.ipynb_checkpoints/
+models/
+roberta_poem_*/
+*.bin
+*.safetensors
+*.pt
